@@ -286,8 +286,18 @@ def render_main(argv):
     area('rim', (-0.15, -0.85, 0.65), 60, 0.35, (1.0, 1.0, 1.0))
 
     # ---- 銃(キットそのまま)
-    parts, rep = GK.build_parts(GLB)
-    obs = GK.build_blend(bpy, GLB, parts)
+    HB = os.environ.get('GUN_BLEND')          # 手作りの銃(.blend。gun_root と同名の部品・支点・親子)を使うとき
+    if HB:
+        with bpy.data.libraries.load(HB, link=False) as (src, dst):
+            dst.objects = [n for n in src.objects if n in ['gun_root'] + GK.PART_NAMES]
+        obs = {}
+        for ob in dst.objects:
+            bpy.context.scene.collection.objects.link(ob); obs[ob.name] = ob
+            ob.animation_data_clear()                # 動きは下で同じ式からキーを打つ
+        print('BUILD hand-made gun', HB, sorted(obs))
+    else:
+        parts, rep = GK.build_parts(GLB)
+        obs = GK.build_blend(bpy, GLB, parts)
     KEYED = ['slide', 'barrel', 'trigger', 'slide_stop']
     GK.apply_pose(obs, GK.gun_pose(None, 0, TOTAL_ROUNDS, 0.0, STRETCH))
 
